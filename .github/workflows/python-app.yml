@@ -29,7 +29,11 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y libportaudio2
+          sudo apt-get install -y libportaudio2 pulseaudio
+
+      - name: Start dummy audio server
+        run: |
+          pulseaudio --start --exit-idle-time=-1
 
       - name: Install Poetry
         run: |
