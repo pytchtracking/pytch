@@ -201,6 +201,24 @@ class RingBuffer:
         self.read_head = 0
 
 
+def yin_wrapper(audio, fs, fft_len):
+    """Wrapper for libf0 YIN for real-time processing."""
+    audio_tmp = np.concatenate((audio[::-1], audio, audio[::-1]))
+    f0_tmp, _, conf_tmp = libf0.yin(
+        audio_tmp,
+        Fs=fs,
+        N=fft_len,
+        H=fft_len,
+        F_min=80.0,
+        F_max=640.0,
+        threshold=0.15,
+        verbose=False,
+    )
+    f0 = np.mean(f0_tmp)  # take the center frame
+    conf = 1 - np.mean(conf_tmp)
+    return f0, conf
+
+
 class AudioProcessor:
     """Class for recording and processing of multichannel audio."""
 
@@ -414,21 +432,8 @@ class AudioProcessor:
                 if lvl[0, c] < self.f0_lvl_threshold:
                     continue
 
-                audio_tmp = np.concatenate(
-                    (audio[:, c][::-1], audio[:, c], audio[:, c][::-1])
-                )
-                f0_tmp, _, conf_tmp = libf0.yin(
-                    audio_tmp,
-                    Fs=self.fs,
-                    N=self.fft_len,
-                    H=self.fft_len,
-                    F_min=80.0,
-                    F_max=640.0,
-                    threshold=0.15,
-                    verbose=False,
-                )
-                f0[:, c] = np.mean(f0_tmp)  # take the center frame
-                conf[:, c] = 1 - np.mean(conf_tmp)
+                f0[:, c], conf[:, c] = yin_wrapper(audio[:, c], self.fs, self.fft_len)
+
         elif self.f0_algorithm == "SWIPE":
             # set silent channels to a low value to avoid NaN output of SWIPE
             discard_chs = np.argwhere(lvl.flatten() <= self.f0_lvl_threshold)

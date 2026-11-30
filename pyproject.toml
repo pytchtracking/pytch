@@ -21,6 +21,11 @@ dependencies = [
 ]
 requires-python = ">=3.11"
 
+[project.optional-dependencies]
+test = [
+    "pytest>=8.0",
+]
+
 [tool.setuptools]
 include-package-data = false
 
@@ -32,3 +37,8 @@ test = ["pytest"]
 
 [project.scripts]
 pytch = "pytch.cli:main"
+
+[dependency-groups]
+dev = [
+    "pre-commit (>=4.7.0,<5.0.0)"
+]
