@@ -57,3 +57,23 @@ def test_swipe():
 
     rpa, rca = evaluation(f_est, frequencies)
     print(f"SWIPE: {end_time - start_t}s for {N} frames. RPA: {rpa}, RCA: {rca}")
+
+
+def test_multichannel_swipe():
+    swipe = RTSwipe(
+        fs=fs,
+        hop_len=win_len,
+        f_min=55.0,
+        f_max=1760.0,
+        num_channels=4,
+        delay=0.0,
+    )
+
+    f_sine = 880.0
+    sine = np.repeat(
+        np.sin(2 * np.pi * f_sine * np.arange(win_len) / fs).reshape(-1, 1), 4, axis=1
+    )
+    for i in range(5):
+        # include warmup
+        f_est, _ = swipe(sine)
+    assert np.allclose(f_est, f_sine, atol=5, rtol=5)
