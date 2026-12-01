@@ -46,9 +46,6 @@ jobs:
       - name: Run tests
         run: poetry run pytest
 
-      - name: Run pytest
-        run: pytest
-
       - name: Upload benchmark results
         if: always()
         uses: actions/upload-artifact@v4
