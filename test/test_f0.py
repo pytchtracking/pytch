@@ -63,10 +63,10 @@ def record_result(name: str, time_per_frame: float, rpa: float, rca: float):
 
     report["results"].append(
         {
-            "Algorithm": name,
-            "Proc. time per frame": round(time_per_frame, 4),
-            "Raw Pitch Accuracy": round(rpa, 4),
-            "Raw Chroma Accuracy": round(rca, 4),
+            "algorithm": name,
+            "timeperframe": round(time_per_frame, 4),
+            "rpa": round(rpa, 4),
+            "rca": round(rca, 4),
         }
     )
 
