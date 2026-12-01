@@ -201,21 +201,30 @@ class RingBuffer:
         self.read_head = 0
 
 
-def yin_wrapper(audio, fs, fft_len):
-    """Wrapper for libf0 YIN for real-time processing."""
-    audio_tmp = np.concatenate((audio[::-1], audio, audio[::-1]))
-    f0_tmp, _, conf_tmp = libf0.yin(
-        audio_tmp,
-        Fs=fs,
-        N=fft_len,
-        H=fft_len,
-        F_min=80.0,
-        F_max=640.0,
-        threshold=0.15,
-        verbose=False,
-    )
-    f0 = np.mean(f0_tmp)  # take the center frame
-    conf = 1 - np.mean(conf_tmp)
+def yin_libf0_wrapper(audio, fs, fft_len, lvl, f0_lvl_threshold):
+    """Wrapper for libf0 YIN for real-time multichannel processing."""
+    f0 = np.zeros((1, audio.shape[1]))
+    conf = np.zeros((1, audio.shape[1]))
+
+    for c in range(audio.shape[1]):
+        if lvl[0, c] < f0_lvl_threshold:
+            continue
+
+        audio_tmp = np.concatenate((audio[:, c][::-1], audio[:, c], audio[:, c][::-1]))
+
+        f0_tmp, _, conf_tmp = libf0.yin(
+            audio_tmp,
+            Fs=fs,
+            N=fft_len,
+            H=fft_len,
+            F_min=80.0,
+            F_max=640.0,
+            threshold=0.15,
+            verbose=False,
+        )
+        f0[:, c] = np.mean(f0_tmp)  # take the center frame
+        conf[:, c] = 1 - np.mean(conf_tmp)
+
     return f0, conf
 
 
@@ -428,11 +437,9 @@ class AudioProcessor:
         conf = np.zeros((1, audio.shape[1]))
 
         if self.f0_algorithm == "YIN":
-            for c in range(audio.shape[1]):
-                if lvl[0, c] < self.f0_lvl_threshold:
-                    continue
-
-                f0[:, c], conf[:, c] = yin_wrapper(audio[:, c], self.fs, self.fft_len)
+            f0, conf = yin_libf0_wrapper(
+                audio, self.fs, self.fft_len, lvl, self.f0_lvl_threshold
+            )
 
         elif self.f0_algorithm == "SWIPE":
             # set silent channels to a low value to avoid NaN output of SWIPE
