@@ -1,12 +1,9 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """Test F0 Estimation"""
-import json
 import os
-import tempfile
+import sys
 import time
-from datetime import datetime, timezone
-from pathlib import Path
 
 import librosa
 import numpy as np
@@ -26,63 +23,28 @@ n = np.arange(win_len)
 tones = np.sin(2 * np.pi * frequencies[:, None] * n[None, :] / fs)
 tones = np.repeat(tones[:, :, None], n_channels, axis=2)
 
-
-def _write_json(report):
-    """Atomically write JSON to disk."""
-    RESULTS_FILE.parent.mkdir(parents=True, exist_ok=True)
-
-    fd, temp_path = tempfile.mkstemp(
-        dir=RESULTS_FILE.parent,
-        suffix=".tmp",
-    )
-
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(report, f, indent=2)
-            f.flush()
-            os.fsync(f.fileno())
-
-        os.replace(temp_path, RESULTS_FILE)
-
-    finally:
-        if os.path.exists(temp_path):
-            os.remove(temp_path)
+# create markdown summary of evaluation
+summary_file = os.environ.get("GITHUB_STEP_SUMMARY")
+lines = [
+    "# 🧪 Benchmark Results",
+    "",
+    f"**Commit:** `{os.getenv("GITHUB_SHA", "local")}`",
+    f"**Python Version:** {sys.version}",
+    "",
+    "| Algorithm | Avg. runtime per frame (ms) | Raw Pitch Accuracy | Raw Chroma Accuracy |",
+    "|---|---:|---:|---:|",
+]
+markdown = "\n".join(lines) + "\n"
+if summary_file:
+    with open(summary_file, "w", encoding="utf-8") as f:
+        f.write(markdown)
 
 
-def record_result(name: str, time_per_frame: float, rpa: float, rca: float):
-    """Append one result and immediately persist it to disk."""
-    if RESULTS_FILE.exists():
-        report = json.loads(RESULTS_FILE.read_text(encoding="utf-8"))
-    else:
-        report = {
-            "metadata": {
-                "commit": os.getenv("GITHUB_SHA", "local"),
-                "timestamp": datetime.now(timezone.utc).isoformat(),
-            },
-            "results": [],
-        }
-
-    report["results"].append(
-        {
-            "algorithm": name,
-            "timeperframe": round(time_per_frame, 4),
-            "rpa": round(rpa, 4),
-            "rca": round(rca, 4),
-        }
-    )
-
-    _write_json(report)
-
-
-RESULTS_FILE = Path("benchmark_results.json")
-report = {
-    "metadata": {
-        "commit": os.getenv("GITHUB_SHA", "local"),
-        "timestamp": datetime.now(timezone.utc).isoformat(),
-    },
-    "results": [],
-}
-_write_json(report)
+def record_result(name, dur_ms, rpa, rca):
+    if summary_file:
+        row = f"| {name} | {dur_ms:.2f} | {rpa:.2f} | {rca:.2f} | \n"
+        with open(summary_file, "a", encoding="utf-8") as f:
+            f.write(row)
 
 
 def evaluation(f_est, f_ref):

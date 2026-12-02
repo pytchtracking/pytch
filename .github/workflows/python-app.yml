@@ -45,15 +45,3 @@ jobs:
 
       - name: Run tests
         run: poetry run pytest
-
-      - name: Upload benchmark results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: benchmark-results
-          path: benchmark_results.json
-          if-no-files-found: warn
-
-      - name: Publish benchmark summary
-        if: always()
-        run: python test/publish_results.py
