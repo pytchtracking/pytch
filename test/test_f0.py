@@ -4,6 +4,7 @@
 import os
 import sys
 import time
+from importlib.metadata import version
 
 import librosa
 import numpy as np
@@ -28,11 +29,11 @@ summary_file = os.environ.get("GITHUB_STEP_SUMMARY")
 lines = [
     "# 🧪 Benchmark Results",
     "",
-    f"**Commit:** `{os.getenv("GITHUB_SHA", "local")}`",
+    f"**Commit:** `{os.getenv('GITHUB_SHA', 'local')}`",
     f"**Python Version:** {sys.version}",
     "",
-    "| Algorithm | Avg. runtime per frame (ms) | Raw Pitch Accuracy | Raw Chroma Accuracy |",
-    "|---|---:|---:|---:|",
+    "| Algorithm | Version | Avg. runtime per frame (ms) | Raw Pitch Accuracy | Raw Chroma Accuracy |",
+    "|---|---:|---:|---:|---:|",
 ]
 markdown = "\n".join(lines) + "\n"
 if summary_file:
@@ -40,9 +41,9 @@ if summary_file:
         f.write(markdown)
 
 
-def record_result(name, dur_ms, rpa, rca):
+def record_result(name, ver, dur_ms, rpa, rca):
     if summary_file:
-        row = f"| {name} | {dur_ms:.2f} | {rpa:.2f} | {rca:.2f} | \n"
+        row = f"| {name} | {ver} |{dur_ms:.2f} | {rpa:.2f} | {rca:.2f} | \n"
         with open(summary_file, "a", encoding="utf-8") as f:
             f.write(row)
 
@@ -79,7 +80,7 @@ def test_libf0_yin():
 
     rpa, rca = evaluation(f_est, np.repeat(frequencies[:, None], 4, axis=1))
     dur_ms = 1000 * (end_time - start_t) / (n_frames * n_channels)
-    record_result("libf0 YIN", dur_ms, rpa, rca)
+    record_result("libf0 YIN", version("libf0"), dur_ms, rpa, rca)
 
 
 def test_librosa_yin():
@@ -112,7 +113,7 @@ def test_librosa_yin():
 
     rpa, rca = evaluation(f_est, np.repeat(frequencies[:, None], 4, axis=1))
     dur_ms = 1000 * (end_time - start_t) / (n_frames * n_channels)
-    record_result("librosa YIN", dur_ms, rpa, rca)
+    record_result("librosa YIN", version("librosa"), dur_ms, rpa, rca)
 
 
 def test_rtswipe_swipe():
@@ -136,4 +137,4 @@ def test_rtswipe_swipe():
 
     rpa, rca = evaluation(f_est, np.repeat(frequencies[:, None], 4, axis=1))
     dur_ms = 1000 * (end_time - start_t) / (n_frames * n_channels)
-    record_result("swipert SWIPE", dur_ms, rpa, rca)
+    record_result("rtswipe SWIPE", version("rtswipe"), dur_ms, rpa, rca)
