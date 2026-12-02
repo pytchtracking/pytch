@@ -1,15 +1,16 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """Test F0 Estimation"""
-import time
 import json
 import os
 import tempfile
+import time
 from datetime import datetime, timezone
+from pathlib import Path
+
 import librosa
 import numpy as np
 from rtswipe import RTSwipe
-from pathlib import Path
 
 from pytch.audio import yin_libf0_wrapper
 
@@ -94,6 +95,15 @@ def evaluation(f_est, f_ref):
 def test_libf0_yin():
     f_est = np.zeros((n_frames, n_channels))
 
+    # warmup
+    _, _ = yin_libf0_wrapper(
+        tones[0, :, :],
+        fs=fs,
+        fft_len=win_len,
+        lvl=np.ones((1, n_channels)),
+        f0_lvl_threshold=0.0,
+    )
+
     start_t = time.time()
     for i in range(n_frames):
         f_est[i, :], _ = yin_libf0_wrapper(
@@ -112,6 +122,17 @@ def test_libf0_yin():
 
 def test_librosa_yin():
     f_est = np.zeros((n_frames, n_channels))
+
+    # warmup
+    _ = librosa.yin(
+        tones[0, :, :].T,
+        sr=fs,
+        frame_length=win_len,
+        hop_length=win_len,
+        trough_threshold=0.0,
+        fmin=f_min,
+        fmax=f_max,
+    )
 
     start_t = time.time()
     for i in range(n_frames):
@@ -142,6 +163,9 @@ def test_rtswipe_swipe():
         delay=0.0,
     )
     f_est = np.zeros((n_frames, n_channels))
+
+    # warmup, fill internal buffer with meaningful values
+    [swipe(tones[0, :, :]) for i in range(4)]
 
     start_t = time.time()
     for i in range(n_frames):
