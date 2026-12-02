@@ -13,6 +13,7 @@ from rtswipe import RTSwipe
 from scipy.ndimage import median_filter
 from datetime import datetime
 import csv
+import librosa
 
 logger = logging.getLogger("pytch.audio")
 
@@ -199,6 +200,33 @@ class RingBuffer:
         self.buffer = np.zeros_like(self.buffer)
         self.write_head = 0
         self.read_head = 0
+
+
+def yin_libf0_wrapper(audio, fs, fft_len, lvl, f0_lvl_threshold):
+    """Wrapper for libf0 YIN for real-time multichannel processing."""
+    f0 = np.zeros((1, audio.shape[1]))
+    conf = np.zeros((1, audio.shape[1]))
+
+    for c in range(audio.shape[1]):
+        if lvl[0, c] < f0_lvl_threshold:
+            continue
+
+        audio_tmp = np.concatenate((audio[:, c][::-1], audio[:, c], audio[:, c][::-1]))
+
+        f0_tmp, _, conf_tmp = libf0.yin(
+            audio_tmp,
+            Fs=fs,
+            N=fft_len,
+            H=fft_len,
+            F_min=80.0,
+            F_max=640.0,
+            threshold=0.15,
+            verbose=False,
+        )
+        f0[:, c] = np.mean(f0_tmp)  # take the center frame
+        conf[:, c] = 1 - np.mean(conf_tmp)
+
+    return f0, conf
 
 
 class AudioProcessor:
@@ -409,26 +437,23 @@ class AudioProcessor:
         f0 = np.zeros((1, audio.shape[1]))
         conf = np.zeros((1, audio.shape[1]))
 
-        if self.f0_algorithm == "YIN":
-            for c in range(audio.shape[1]):
-                if lvl[0, c] < self.f0_lvl_threshold:
-                    continue
+        if self.f0_algorithm == "YIN (libf0)":
+            f0, conf = yin_libf0_wrapper(
+                audio, self.fs, self.fft_len, lvl, self.f0_lvl_threshold
+            )
+        if self.f0_algorithm == "YIN (librosa)":
+            f0_tmp = librosa.yin(
+                audio.T,
+                sr=self.fs,
+                frame_length=self.fft_len,
+                hop_length=self.fft_len,
+                trough_threshold=0.15,
+                fmin=80.0,
+                fmax=640.0,
+            )
+            f0[0, :] = np.mean(f0_tmp, axis=1)
+            conf[:, :] = 0.15
 
-                audio_tmp = np.concatenate(
-                    (audio[:, c][::-1], audio[:, c], audio[:, c][::-1])
-                )
-                f0_tmp, _, conf_tmp = libf0.yin(
-                    audio_tmp,
-                    Fs=self.fs,
-                    N=self.fft_len,
-                    H=self.fft_len,
-                    F_min=80.0,
-                    F_max=640.0,
-                    threshold=0.15,
-                    verbose=False,
-                )
-                f0[:, c] = np.mean(f0_tmp)  # take the center frame
-                conf[:, c] = 1 - np.mean(conf_tmp)
         elif self.f0_algorithm == "SWIPE":
             # set silent channels to a low value to avoid NaN output of SWIPE
             discard_chs = np.argwhere(lvl.flatten() <= self.f0_lvl_threshold)

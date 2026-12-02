@@ -221,7 +221,7 @@ class MainWindow(qw.QMainWindow):
         self.fs = fs
         self.fft_size = fft_size
         self.out_path = out_path
-        self.f0_algorithms = ["SWIPE", "YIN"]
+        self.f0_algorithms = ["SWIPE", "YIN (librosa)", "YIN (libf0)"]
         self.buf_len_sec = 30.0  # sec
         self.spec_scale_types = ["log", "linear"]
         self.ref_freq_modes = ["fixed", "highest", "lowest"]
