@@ -43,7 +43,7 @@ if summary_file:
 
 def record_result(name, ver, dur_ms, rpa, rca):
     if summary_file:
-        row = f"| {name} | {ver} |{dur_ms:.2f} | {rpa:.2f} | {rca:.2f} | \n"
+        row = f"| {name} | {ver} |{dur_ms:.3f} | {rpa:.3f} | {rca:.3f} | \n"
         with open(summary_file, "a", encoding="utf-8") as f:
             f.write(row)
 
@@ -120,8 +120,8 @@ def test_rtswipe_swipe():
     swipe = RTSwipe(
         fs=fs,
         hop_len=win_len,
-        f_min=55.0,
-        f_max=1760.0,
+        f_min=f_min,
+        f_max=f_max,
         num_channels=n_channels,
         delay=0.0,
     )
