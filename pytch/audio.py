@@ -13,6 +13,7 @@ from rtswipe import RTSwipe
 from scipy.ndimage import median_filter
 from datetime import datetime
 import csv
+import librosa
 
 logger = logging.getLogger("pytch.audio")
 
@@ -436,10 +437,22 @@ class AudioProcessor:
         f0 = np.zeros((1, audio.shape[1]))
         conf = np.zeros((1, audio.shape[1]))
 
-        if self.f0_algorithm == "YIN":
+        if self.f0_algorithm == "YIN (libf0)":
             f0, conf = yin_libf0_wrapper(
                 audio, self.fs, self.fft_len, lvl, self.f0_lvl_threshold
             )
+        if self.f0_algorithm == "YIN (librosa)":
+            f0_tmp = librosa.yin(
+                audio.T,
+                sr=self.fs,
+                frame_length=self.fft_len,
+                hop_length=self.fft_len,
+                trough_threshold=0.15,
+                fmin=80.0,
+                fmax=640.0,
+            )
+            f0[0, :] = np.mean(f0_tmp, axis=1)
+            conf[:, :] = 0.15
 
         elif self.f0_algorithm == "SWIPE":
             # set silent channels to a low value to avoid NaN output of SWIPE

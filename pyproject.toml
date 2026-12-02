@@ -18,7 +18,7 @@ dependencies = [
     "pyqtgraph>=0.13.1",
     "rtswipe@git+https://github.com/groupmm/real_time_swipe.git",
     "libf0>=1.1.0",
-    "librosa (>=1.0.1,<2.0.0)"
+    "librosa>=1.0.1"
 ]
 requires-python = ">=3.12"
 

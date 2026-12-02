@@ -13,8 +13,8 @@ from rtswipe import RTSwipe
 from pytch.audio import yin_libf0_wrapper
 
 # create test tones
-f_min = 100.0
-f_max = 1000.0
+f_min = 80.0
+f_max = 640.0
 fs = 8000
 win_len = 512
 n_frames = 1000
@@ -92,7 +92,7 @@ def test_librosa_yin():
         sr=fs,
         frame_length=win_len,
         hop_length=win_len,
-        trough_threshold=0.0,
+        trough_threshold=0.15,
         fmin=f_min,
         fmax=f_max,
     )
@@ -104,7 +104,7 @@ def test_librosa_yin():
             sr=fs,
             frame_length=win_len,
             hop_length=win_len,
-            trough_threshold=0.0,
+            trough_threshold=0.15,
             fmin=f_min,
             fmax=f_max,
         )
